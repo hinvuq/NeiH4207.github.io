@@ -154,7 +154,7 @@ export const areas = Object.entries(AREAS).map(([a, [name, cc]]) => {
 export const byKey = Object.fromEntries(places.map(p => [p.key, p]));
 
 export const routes = [
-  { id: 'pp', name: 'Phnom Penh 3 ngày', place: 'Phnom Penh', mode: 'rail', now: true, local: 'USD', days: [['pp:palace@15:15', 'pp:river@17:15', 'pp:walk@18:15', 'pp:night@20:15'], ['pp:s21@08:00', 'pp:ek@10:45', 'pp:russian@14:30', 'pp:indep@17:45', 'pp:bassac@18:30'], ['pp:phnom@07:30', 'pp:thmei@08:30', 'pp:museum@10:00', 'pp:dach@14:00']] },
+  { id: 'pp', name: 'Phnom Penh 3 ngày', place: 'Phnom Penh', mode: 'car', now: true, local: 'USD', days: [['pp:palace@15:15', 'pp:river@17:15', 'pp:walk@18:15', 'pp:night@20:15'], ['pp:s21@08:00', 'pp:ek@10:45', 'pp:russian@14:30', 'pp:indep@17:45', 'pp:bassac@18:30'], ['pp:phnom@07:30', 'pp:thmei@08:30', 'pp:museum@10:00', 'pp:dach@14:00']] },
   { id: 'central', name: 'Hà Nội đến Hội An', place: 'Việt Nam', mode: 'car', days: [['hn:lake', 'hn:oldq', 'hn:giang', 'hn:dong'], ['hn:mau', 'hn:cit', 'hn:lit', 'hn:hoa', 'hn:tran'], ['nb:trang', 'nb:mua', 'nb:tam'], ['hue:imp', 'hue:ba', 'hue:thien'], ['hue:khai', 'dn:hai', 'dn:mykhe', 'dn:drag'], ['dn:marb', 'ha:anb', 'ha:old', 'ha:bridge'], ['ha:myson', 'ha:tra', 'ha:mkt']] },
   { id: 'north', name: 'Núi và vịnh miền Bắc', place: 'Miền Bắc', mode: 'car', days: [['hn:oldq', 'hn:lake', 'hn:giang'], ['sp:ham', 'sp:cat'], ['sp:fan', 'sp:bac'], ['sp:tavan'], ['hl:port', 'hl:sung', 'hl:titop'], ['hl:lan', 'hl:catba']] },
   { id: 'south', name: 'Sài Gòn và miền Tây', place: 'Miền Nam', mode: 'car', days: [['sg:pal', 'sg:post', 'sg:war', 'sg:nguyen'], ['sg:cuchi', 'sg:jade', 'sg:ben'], ['ct:binh', 'ct:ninh'], ['ct:cai']] },
