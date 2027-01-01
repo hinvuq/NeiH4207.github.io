@@ -77,8 +77,8 @@ export class MapView {
     if (!pts.length) return; this.lastFit = [pts, pad]; this.moved = false;
     if (!this.w) { this.want = [pts, pad]; return; }
     const X = pts.map(p => mx(p.lng)), Y = pts.map(p => my(p.lat)), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y);
-    const s = Math.min((this.w - pad * 2) / (b - a || 1e-9), (this.h - pad * 2) / (d - c || 1e-9)), z = Math.min(pts.length > 1 ? 14 : 12.5, Math.log2(Math.max(s, 1e-6) * U / 256));
-    this.go({ x: (a + b) / 2, y: (c + d) / 2 - 8 / (256 * 2 ** z / U), z }, now);
+    const s = Math.min((this.w - pad * 2) / (b - a || 1e-9), Math.max(40, this.h - pad * 2 - 34) / (d - c || 1e-9)), z = Math.min(pts.length > 1 ? 14 : 12.5, Math.log2(Math.max(s, 1e-6) * U / 256));
+    this.go({ x: (a + b) / 2, y: (c + d) / 2 - 26 / (256 * 2 ** z / U), z }, now);
   }
   go(to, now) {
     cancelAnimationFrame(this.fly); const from = { ...this.v };
