@@ -1,6 +1,24 @@
 // Starter places, written for this app. Pins are approximate (about a street block).
 // Row: [key, name, type, lat, lng, minutes to allow, tip]
 const AREAS = {
+  pp: ['Phnom Penh', 'KH', [
+    ['palace', 'Hoàng cung và Chùa Bạc', 'culture', 11.5638, 104.9301, 90, 'Thường mở 8:00 đến 10:30 và 14:00 đến 17:00, vé khoảng 10 USD. Mặc áo có tay, quần hoặc váy qua gối. Ngày lễ nên hỏi lại trước khi đi.'],
+    ['river', 'Bờ sông Sisowath', 'sight', 11.5685, 104.9318, 60, 'Chỗ ngắm hoàng hôn nơi sông Tonlé Sap gặp Mekong.'],
+    ['walk', 'Phố đi bộ Chaktomuk', 'town', 11.5665, 104.9322, 90, 'Dịp năm mới mở 31/12 đến 3/1, từ 18:00 đến 23:00. Có đồ ăn và biểu diễn. Ghim ước chừng.'],
+    ['night', 'Chợ đêm Phsar Reatrey', 'food', 11.5741, 104.9272, 75, 'Mua đồ ăn rồi ngồi chiếu ở giữa chợ.'],
+    ['s21', 'Bảo tàng Tuol Sleng (S-21)', 'culture', 11.5494, 104.9176, 120, 'Thường mở 8:00 đến 17:00, vé khoảng 5 USD, thuê thêm máy thuyết minh. Nội dung nặng nề; nên đi trước Choeung Ek.'],
+    ['ek', 'Cánh đồng chết Choeung Ek', 'culture', 11.4840, 104.9023, 120, 'Thường mở 7:30 đến 17:30, vé khoảng 6 USD gồm máy thuyết minh. Cách trung tâm khoảng 15 km.'],
+    ['museum', 'Bảo tàng Quốc gia Campuchia', 'culture', 11.5655, 104.9293, 90, 'Tượng Khmer thời Angkor quanh một sân vườn. Vé khoảng 10 USD.'],
+    ['phnom', 'Chùa Wat Phnom', 'sight', 11.5761, 104.9232, 45, 'Ngọn đồi gắn với tên thành phố. Đi sáng sớm cho mát.'],
+    ['thmei', 'Chợ Trung tâm (Phsar Thmei)', 'shop', 11.5696, 104.9211, 60, 'Mái vòm art deco màu vàng. Nhớ trả giá.'],
+    ['russian', 'Chợ Nga (Toul Tom Poung)', 'shop', 11.5405, 104.9147, 90, 'Quà lưu niệm, vải và quán ăn bên trong. Đi trước buổi chiều muộn.'],
+    ['bassac', 'Bassac Lane', 'food', 11.5530, 104.9298, 90, 'Hẻm nhỏ nhiều quán ăn và bar, đông dần sau 18:00.'],
+    ['indep', 'Đài Độc lập', 'sight', 11.5564, 104.9282, 30, 'Lên đèn đẹp nhất sau khi trời tối.'],
+    ['botum', 'Công viên Wat Botum', 'nature', 11.5592, 104.9326, 40, 'Người dân ra đi dạo và tập thể dục lúc chiều mát.'],
+    ['factory', 'Factory Phnom Penh', 'cafe', 11.5232, 104.9311, 90, 'Xưởng may cũ thành khu sáng tạo, có cà phê và tranh tường.'],
+    ['dach', 'Đảo lụa Koh Dach', 'nature', 11.6681, 104.9372, 180, 'Làng dệt lụa giữa sông Mekong. Đi phà và thuê xe đạp.'],
+    ['pich', 'Koh Pich (Đảo Kim Cương)', 'town', 11.5474, 104.9400, 60, 'Khu đô thị mới ven sông, dạo buổi tối.'],
+  ]],
   hn: ['Hà Nội', 'VN', [
     ['lake', 'Hoàn Kiếm Lake and Ngọc Sơn Temple', 'sight', 21.0307, 105.8524, 60, 'Cross the red bridge early, before the tour groups.'],
     ['oldq', 'Old Quarter streets', 'town', 21.0341, 105.8510, 120, 'Streets are named after the trade once sold there.'],
@@ -136,6 +154,7 @@ export const areas = Object.entries(AREAS).map(([a, [name, cc]]) => {
 export const byKey = Object.fromEntries(places.map(p => [p.key, p]));
 
 export const routes = [
+  { id: 'pp', name: 'Phnom Penh, bắt đầu hôm nay', place: 'Phnom Penh', mode: 'rail', now: true, local: 'USD', days: [['pp:palace@15:15', 'pp:river@17:15', 'pp:walk@18:15', 'pp:night@19:45'], ['pp:s21@08:00', 'pp:ek@10:45', 'pp:russian@14:30', 'pp:indep@17:45', 'pp:bassac@18:30'], ['pp:phnom@07:30', 'pp:thmei@08:30', 'pp:museum@10:00', 'pp:dach@14:00']] },
   { id: 'central', name: 'Hà Nội to Hội An', place: 'Vietnam', mode: 'car', days: [['hn:lake', 'hn:oldq', 'hn:giang', 'hn:dong'], ['hn:mau', 'hn:cit', 'hn:lit', 'hn:hoa', 'hn:tran'], ['nb:trang', 'nb:mua', 'nb:tam'], ['hue:imp', 'hue:ba', 'hue:thien'], ['hue:khai', 'dn:hai', 'dn:mykhe', 'dn:drag'], ['dn:marb', 'ha:anb', 'ha:old', 'ha:bridge'], ['ha:myson', 'ha:tra', 'ha:mkt']] },
   { id: 'north', name: 'Mountains and bay', place: 'Northern Vietnam', mode: 'car', days: [['hn:oldq', 'hn:lake', 'hn:giang'], ['sp:ham', 'sp:cat'], ['sp:fan', 'sp:bac'], ['sp:tavan'], ['hl:port', 'hl:sung', 'hl:titop'], ['hl:lan', 'hl:catba']] },
   { id: 'south', name: 'Saigon and the Mekong', place: 'Southern Vietnam', mode: 'car', days: [['sg:pal', 'sg:post', 'sg:war', 'sg:nguyen'], ['sg:cuchi', 'sg:jade', 'sg:ben'], ['ct:binh', 'ct:ninh'], ['ct:cai']] },

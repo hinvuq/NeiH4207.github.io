@@ -89,8 +89,8 @@ export function spread(ideas, days, max = 5) {
 
 // ---------- money ----------
 // Rough starting values per 1 US dollar. People set the real rate in the trip.
-export const PER_USD = { VND: 26000, USD: 1, EUR: .86, GBP: .75, JPY: 155, KRW: 1450, THB: 32, SGD: 1.3, MYR: 4.1, IDR: 16600, CNY: 7.1, TWD: 31, AUD: 1.5 };
-export const decimals = c => ['VND', 'JPY', 'KRW', 'IDR', 'TWD'].includes(c) ? 0 : 2;
+export const PER_USD = { VND: 26000, USD: 1, KHR: 4010, EUR: .86, GBP: .75, JPY: 155, KRW: 1450, THB: 32, SGD: 1.3, MYR: 4.1, IDR: 16600, CNY: 7.1, TWD: 31, AUD: 1.5 };
+export const decimals = c => ['VND', 'KHR', 'JPY', 'KRW', 'IDR', 'TWD'].includes(c) ? 0 : 2;
 export const roughRate = (from, to) => +(PER_USD[to] / PER_USD[from]).toPrecision(4);
 export const rateOf = (trip, cur) => !cur || cur === trip.cur ? 1 : trip.rates?.[cur] > 0 ? trip.rates[cur] : roughRate(cur, trip.cur);
 export function money(n, c) {

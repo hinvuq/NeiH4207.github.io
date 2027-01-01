@@ -14,7 +14,7 @@ const COSTS = { stay: 'Stay', move: 'Getting around', food: 'Food', do: 'Activit
 const bookCost = { fly: 'move', rail: 'move', car: 'move', stay: 'stay', other: 'do' };
 const CURS = Object.keys(L.PER_USD);
 
-const S = { trips: [], ready: false, saved: false, trip: null, items: [], tab: 'plan', day: 'all', route: 'central', area: null, cat: '', found: [], big: false, slow: false };
+const S = { trips: [], ready: false, saved: false, trip: null, items: [], tab: 'plan', day: 'all', route: 'pp', area: null, cat: '', found: [], big: false, slow: false };
 let store, hist, map, ask = null, save = null, offItems = null, pickDone = null;
 
 // ---------- reading the open trip ----------
@@ -61,7 +61,7 @@ const dayOpts = () => [[-1, 'Ideas (no day yet)'], ...Array.from({ length: nDays
 // ---------- trips ----------
 function newTrip(o) {
   const me = newId();
-  return { id: newId(), name: o.name, place: o.place || o.name, lat: o.lat ?? null, lng: o.lng ?? null, start: o.start, end: o.end, mode: o.mode || 'car', cur: 'VND', rates: {}, budget: 0, mates: [{ id: me, name: 'Me' }], created: Date.now() };
+  return { id: newId(), name: o.name, place: o.place || o.name, lat: o.lat ?? null, lng: o.lng ?? null, start: o.start, end: o.end, mode: o.mode || 'car', cur: 'VND', local: o.local || '', rates: {}, budget: 0, mates: [{ id: me, name: 'Me' }], created: Date.now() };
 }
 async function addTrip(t, items = []) {
   await boot; closeIf();
@@ -71,8 +71,8 @@ async function addTrip(t, items = []) {
 const closeIf = () => { if (sheet.open) closeSheet(); };
 const fromGuide = (p, day, ord) => ({ kind: 'stop', day, ord, name: p.name, cat: p.cat, lat: p.lat, lng: p.lng, mins: p.mins, time: '', note: p.tip || '', cost: 0, done: false });
 function takeRoute(r, start) {
-  const items = r.days.flatMap((d, i) => d.map((k, n) => fromGuide(byKey[k], i, n))), first = items[0];
-  addTrip(newTrip({ name: r.name, place: r.place, lat: first.lat, lng: first.lng, start, end: L.addDays(start, r.days.length - 1), mode: r.mode }), items);
+  const items = r.days.flatMap((d, i) => d.map((k, n) => { const [id, time] = k.split('@'); return { ...fromGuide(byKey[id], i, n), time: time || '' }; })), first = items[0];
+  addTrip(newTrip({ name: r.name, place: r.place, lat: first.lat, lng: first.lng, start, end: L.addDays(start, r.days.length - 1), mode: r.mode, local: r.local }), items);
 }
 function openTrip(id) {
   const t = S.trips.find(x => x.id === id); if (!t) return;
@@ -168,7 +168,7 @@ function nearAreas() { const o = L.hasPin(S.trip) ? S.trip : allStops().find(L.h
 function pins() {
   if (!map) return; const P = [], lines = [];
   if (!S.trip) {
-    const r = routes.find(x => x.id === S.route), all = r.days.map((d, i) => d.map(k => ({ ...byKey[k], day: i })));
+    const r = routes.find(x => x.id === S.route), all = r.days.map((d, i) => d.map(k => ({ ...byKey[k.split('@')[0]], day: i })));
     all.forEach((d, i) => { lines.push({ color: colour(i), pts: d }); if (i) lines.push(link(all[i - 1].at(-1), d[0], r.mode)); d.forEach((p, n) => P.push({ id: 'route', lat: p.lat, lng: p.lng, n: n ? '' : i + 1, small: !!n, color: colour(i) })); });
   } else if (S.tab === 'explore') {
     places.filter(p => p.a === S.area && (!S.cat || p.cat === S.cat)).forEach(p => P.push({ id: 'g:' + p.key, lat: p.lat, lng: p.lng, n: '', color: '#0b6f92' })); S.found.forEach((p, i) => P.push({ id: 'f:' + i, lat: p.lat, lng: p.lng, n: '', color: '#e07b00' }));
@@ -299,7 +299,7 @@ const DO = {
   close: closeSheet, undo: async () => { const l = await hist.undo(); $('#undo').hidden = !hist.stack.length; toast(l ? 'Undone.' : 'Nothing to undo.'); },
   'sheet-del': () => { if (onSheet.del() !== false) closeSheet(); },
   open: d => openTrip(d.id), route: d => { S.route = d.id; refresh(); frameMap(); if (innerWidth < 900) $('#panel').scrollTo({ top: $('#panel').scrollTop }); },
-  'route-use': d => { const r = routes.find(x => x.id === d.id); openSheet(r.name, `<p>${r.days.length} days and ${r.days.flat().length} stops. You can change everything afterwards.</p>${fld('First day', 'r-start', L.addDays(L.today(), 14), 'type="date"')}`, () => { const s = val('r-start'); if (!L.validDate(s)) return bad('Choose the first day.', 'r-start'); takeRoute(r, s); return false; }, { go: 'Create trip' }); },
+  'route-use': d => { const r = routes.find(x => x.id === d.id); openSheet(r.name, `<p>${r.days.length} days and ${r.days.flat().length} stops. You can change everything afterwards.</p>${fld('First day', 'r-start', r.now ? L.today() : L.addDays(L.today(), 14), 'type="date"')}`, () => { const s = val('r-start'); if (!L.validDate(s)) return bad('Choose the first day.', 'r-start'); takeRoute(r, s); return false; }, { go: 'Create trip' }); },
   settings, day: d => { S.day = d.id === 'all' ? 'all' : +d.id; refresh(); frameMap(); $('#panel').scrollTo({ top: Math.min($('#panel').scrollTop, $('#days').offsetTop - $('#panel').offsetTop) }); },
   add: d => addSheet(+d.id), hit: d => { const p = hits[+d.id], day = +d.day; closeSheet(); addStop(p, day); if (L.hasPin(p)) frameMap(); },
   pick: async d => { const day = +d.id, pt = await pickOnMap(); if (pt) stopSheet({ id: newId(), kind: 'stop', day, ord: 0, name: '', cat: 'sight', time: '', mins: 60, cost: 0, note: '', done: false, ...pt }, true); },
@@ -310,7 +310,7 @@ const DO = {
   spread: () => { const ideas = stopsOn(-1), days = Array.from({ length: nDays(S.trip) }, (_, i) => stopsOn(i)), r = L.spread(ideas, days); if (!r.length) return toast(ideas.some(L.hasPin) ? 'Every day already has five stops. Add a day first.' : 'Ideas need a pin before they can be placed.'); const n = {}; change('Ideas placed', r.map(([s, d]) => { n[d] ??= nextOrd(d); return { path: iPath(s), before: s, after: { ...s, day: d, ord: n[d]++ } }; })); toast(`Placed ${r.length} ${r.length === 1 ? 'idea' : 'ideas'} near other stops.`, true); },
   area: d => { S.area = d.id; S.cat = ''; S.found = []; refresh(); frameMap(); }, cat: d => { S.cat = d.id; refresh(); }, take: d => chooseDay(lookup(d.id)),
   'book-new': () => bookSheet({ id: newId(), type: 'fly', title: '', date: S.trip.start, cur: S.trip.cur }, true), book: d => bookSheet(item(d.id)),
-  'cost-new': () => { const n = L.today(); costSheet({ id: newId(), title: '', cat: 'food', cur: S.trip.cur, date: n < S.trip.start ? S.trip.start : n > S.trip.end ? S.trip.end : n }, true); }, cost: d => costSheet(item(d.id)),
+  'cost-new': () => { const n = L.today(); costSheet({ id: newId(), title: '', cat: 'food', cur: S.trip.local || S.trip.cur, date: n < S.trip.start ? S.trip.start : n > S.trip.end ? S.trip.end : n }, true); }, cost: d => costSheet(item(d.id)),
   rate: d => { const t = S.trip; openSheet(`1 ${d.id} in ${t.cur}`, fld('Rate', 'rate', L.rateOf(t, d.id), 'inputmode="decimal"'), () => { const v = num(val('rate')); if (!(v > 0)) return bad('Enter a rate above zero.', 'rate'); change('Rate changed', [{ path: tPath(t), before: t, after: { ...t, rates: { ...t.rates, [d.id]: v } } }]); return true; }); },
   'pack-add': d => { const have = new Set(of('todo').map(x => L.fold(x.text))), add = PACK[d.id].filter(x => !have.has(L.fold(x))); if (!add.length) return toast('Those are already on your list.'); const o = Math.max(-1, ...of('todo').map(x => x.ord ?? 0)) + 1; change('List added', add.map((text, i) => { const x = { id: newId() + i, kind: 'todo', list: 'pack', text, done: false, ord: o + i }; return { path: iPath(x), after: x }; })); toast(`Added ${add.length} things to pack.`, true); },
   'todo-del': d => remove('Removed', item(d.id)),
