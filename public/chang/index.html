@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chặng trip planner</title>
+<meta name="claude:search" content="Chặng is a trip planner with a map. People create a trip, arrange stops day by day, see distances and travel times, find the best order, keep bookings, split costs, and tick off packing lists. It has a red header, a white panel and pins shaped like kilometre stones. Also called an itinerary planner, travel planner, road trip planner or group trip budget.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chặng"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#cf1f2b"><script src="phone.js"></script>
+<style>
+/* A roadside kilometre stone: red cap, white body, black lettering. Asphalt road down the day. */
+:root{color-scheme:light dark;--red:light-dark(#cf1f2b,#c8202c);--redtext:light-dark(#b91823,#ff8a86);--bg:light-dark(#fff,#0f2229);--soft:light-dark(#eef6f7,#18313a);--ink:light-dark(#10282f,#eaf3f3);--dim:light-dark(#4d656c,#a5bcc1);--line:light-dark(#d3e0e2,#2c4650);--road:light-dark(#33474d,#48626b);--yellow:#ffc72e;--sea:light-dark(#a6dbe2,#0a2831)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}h1{font-size:36px}h2{font-size:26px}h3{font-size:21px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--soft);text-decoration:none;color:var(--ink)}.btn.go{background:var(--red);color:#fff}.btn.bad{color:var(--redtext)}.btn:disabled{opacity:.5}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:8px;flex:none}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dim{color:var(--dim)}.sm{font-size:14px}.grow{flex:1}
+input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}textarea{min-height:88px;resize:vertical}label{display:grid;gap:4px;font-size:14px;font-weight:600}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block}input::-webkit-date-and-time-value{text-align:start}
+button,a,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button{-webkit-user-select:none;user-select:none}
+@media(display-mode:standalone){html,body{height:100vh}}
+#tip{position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom));z-index:25;background:var(--ink);color:var(--bg);border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:center;font-size:15px}#tip b{display:block}#tip button{min-height:44px;padding:0 10px;font-weight:600;text-decoration:underline}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff;display:flex;align-items:center;gap:6px;padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top));--claude-color:#fff;--claude-background:transparent}
+#brand{display:flex;align-items:center;gap:8px;min-height:44px;color:#fff;padding:0 6px;font:700 27px/1 "Barlow Condensed","Arial Narrow",sans-serif}#brand svg{width:22px;height:28px}
+#where{margin:0;font:700 21px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<header>
+  <button id="brand" aria-label="Chặng, all trips"><svg viewBox="0 0 22 28" aria-hidden="true"><path d="M1.5 27V11.5a9.5 9.5 0 0 1 19 0V27z" fill="#fff" stroke="#10282f" stroke-width="2"/><path d="M2.5 11a8.500 8.500 0 0 1 17 0z" fill="#ffc72e"/></svg><span id="word">Chặng</span></button>
+  <h1 id="where" class="grow"></h1>
+  <button class="ib" id="undo" aria-label="Undo" hidden><svg class="i"><use href="#undo-i"/></svg></button>
+  <claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share>
+  <button class="ib" id="gear" aria-label="Trip settings" hidden><svg class="i"><use href="#gear-i"/></svg></button>
+</header>
+
+<style>
+main{display:grid;grid-template-rows:var(--mh,36%) minmax(0,1fr) auto;min-height:0}
+#map{position:relative;background:var(--sea);overflow:hidden;min-height:0}#map canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}#zoom .ib{background:var(--bg);box-shadow:0 1px 5px #0a283155}#credit{position:absolute;right:8px;bottom:5px;font-size:13px;color:var(--ink);opacity:.8}#credit a{color:inherit}
+#pick{position:absolute;inset:10px 64px auto 10px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-weight:600;font-size:15px}
+#panel{overflow-y:auto;overscroll-behavior:contain;padding:18px 16px 28px;scroll-behavior:smooth}#view{max-width:640px;margin:auto;display:grid;gap:22px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+nav button{min-height:56px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:13px;font-weight:600;color:var(--dim);border-top:3px solid transparent}nav button[aria-current=page]{color:var(--redtext);border-top-color:var(--red)}
+main.nomap #map{display:none}main.nomap{grid-template-rows:minmax(0,1fr) auto}main.big{grid-template-rows:minmax(0,1fr) 0 auto}main.big #panel{padding:0}
+@media(min-width:900px){main,main.nomap,main.big{grid-template:auto minmax(0,1fr)/minmax(400px,480px) 1fr}main #map,main.nomap #map{display:block;grid-area:1/2/3/3}nav{grid-area:1/1;border:0;border-bottom:1px solid var(--line)}nav button{border-top:0;border-bottom:3px solid transparent}nav button[aria-current=page]{border-bottom-color:var(--red)}#panel{grid-area:2/1;padding:22px 24px 40px}main.big #panel{padding:22px 24px 40px}#size{display:none}main.home #panel{grid-row:1/3}}
+</style>
+<main id="main" class="home">
+  <section id="map" aria-label="Map"><canvas tabindex="0" role="img" aria-label="Map. Arrow keys move, plus and minus zoom."></canvas>
+    <div id="pick" hidden role="status">Tap the map to drop the pin</div>
+    <div id="zoom"><button class="ib" id="size" aria-label="Make the map bigger"><svg class="i"><use href="#size-i"/></svg></button><button class="ib" id="zin" aria-label="Zoom in"><svg class="i"><use href="#plus-i"/></svg></button><button class="ib" id="zout" aria-label="Zoom out"><svg class="i"><use href="#minus-i"/></svg></button></div>
+    <div id="credit">Natural Earth, <a href="https://www.geonames.org">GeoNames</a></div></section>
+  <section id="panel"><div id="view">
+    <h1>Plan a trip</h1><p class="dim">Loading the planner.</p>
+  </div></section>
+  <nav id="tabs" aria-label="Trip sections" hidden>
+    <button data-tab="plan"><svg class="i"><use href="#plan-i"/></svg>Plan</button><button data-tab="explore"><svg class="i"><use href="#explore-i"/></svg>Explore</button><button data-tab="book"><svg class="i"><use href="#book-i"/></svg>Bookings</button><button data-tab="money"><svg class="i"><use href="#money-i"/></svg>Budget</button><button data-tab="lists"><svg class="i"><use href="#lists-i"/></svg>Lists</button>
+  </nav>
+</main>
+
+<style>
+.stone{--c:var(--red);width:42px;height:50px;border:2px solid #10282f;border-radius:21px 21px 3px 3px;background:linear-gradient(var(--c) 36%,#fff 36%);color:#10282f;display:grid;place-items:end center;flex:none;padding-bottom:3px;font:700 21px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.stone.s{width:28px;height:34px;border-radius:14px 14px 3px 3px;font-size:17px;padding-bottom:1px}
+.h{font-size:34px}[data-live]:empty{display:none!important}.card{display:flex;gap:14px;align-items:center;width:100%;text-align:start;padding:10px 0;border-bottom:1px solid var(--line);min-height:60px}.card b{display:block;font-weight:600;line-height:1.3}.card[aria-pressed=true]{background:var(--soft);box-shadow:-10px 0 var(--soft),10px 0 var(--soft)}
+#days{display:flex;gap:8px;overflow-x:auto;position:sticky;top:-18px;background:var(--bg);z-index:3;padding:8px 2px;margin:-8px 0;scrollbar-width:none}@media(min-width:900px){#days{top:-22px}}
+.chip{flex:none;min-height:44px;padding:6px 14px;border-radius:22px;border:1.5px solid var(--line);font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px;white-space:nowrap}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip i{width:11px;height:13px;border-radius:6px 6px 1px 1px;background:var(--c)}
+.day{display:grid;gap:10px;scroll-margin-top:52px}.road{display:grid;min-height:14px}.gap{position:relative;min-height:8px}.road.has .stop::before,.gap::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:10px;background:repeating-linear-gradient(#fff 0 7px,transparent 7px 16px) center/2px 100% no-repeat,var(--road)}.road.has .stop:first-child::before{top:24px}.road.has .stop:last-child::before{bottom:auto;height:24px}
+.stop{display:grid;grid-template-columns:38px 1fr 44px;gap:10px;align-items:start;position:relative;padding:3px 0}.stop .stone{margin:4px 0 0 5px;position:relative}.stop .t{padding:5px 0;text-align:start;min-height:48px;overflow-wrap:anywhere}.stop .t b{font-weight:600;line-height:1.3;display:block}.stop .t.done b{text-decoration:line-through;color:var(--dim)}.grip{touch-action:none;cursor:grab;color:var(--dim)}
+.stop.drag{opacity:.35}#ghost{position:fixed;z-index:20;pointer-events:none;background:var(--bg);border:2px solid var(--ink);border-radius:8px;padding:8px 12px;font-weight:600;max-width:70vw;box-shadow:0 8px 20px #0a283155}.drop{height:5px;border-radius:3px;background:var(--red);margin:2px 0 2px 44px}
+.leg{margin-left:38px;display:flex;align-items:center;gap:7px;font-size:14px;color:var(--dim);min-height:36px;padding:2px 10px;border-radius:8px}.leg svg{width:19px;height:19px}
+.bk{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--soft);border-radius:8px;padding:10px 12px;min-height:54px}.bk b{font-weight:600;display:block;line-height:1.3}
+.big{font:700 46px/1 "Barlow Condensed","Arial Narrow",sans-serif}.bar{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}.cat{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;font-size:15px}
+.tick{display:flex;gap:10px;align-items:center;min-height:46px;border-bottom:1px solid var(--line)}.tick input{width:24px;min-height:24px;height:24px;accent-color:var(--red);flex:none}.tick label{flex:1;display:flex;gap:12px;align-items:center;font-size:16px;font-weight:400;min-height:44px;overflow-wrap:anywhere}.tick.on label{color:var(--dim);text-decoration:line-through}
+.hit{display:flex;gap:10px;align-items:center;width:100%;text-align:start;padding:8px 0;min-height:52px;border-bottom:1px solid var(--line)}.hit b{font-weight:600;display:block;line-height:1.3}.note{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:15px}.scroll{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none}section.s{display:grid;gap:12px}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:92dvh;border-radius:16px 16px 0 0;margin:auto auto 0}dialog::backdrop{background:#06181d99}@media(min-width:640px){dialog{border-radius:16px;margin:auto}}
+dialog form{display:grid;gap:14px;padding:18px 18px max(18px,env(safe-area-inset-bottom))}dialog .head{display:flex;justify-content:space-between;align-items:center;gap:8px}.err{color:var(--redtext);font-weight:600;font-size:15px}.checks{display:flex;flex-wrap:wrap;gap:8px}.checks label{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border:1.5px solid var(--line);border-radius:22px}.checks input{width:20px;min-height:20px;height:20px;accent-color:var(--red)}
+#toast{position:fixed;inset:auto auto calc(74px + env(safe-area-inset-bottom)) 50%;margin:0;border:0;width:max-content;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:10px;z-index:30;max-width:calc(100vw - 24px);min-height:48px;font-size:15px;font-weight:500}#toast button{font-weight:600;text-decoration:underline;min-height:44px;padding:0 10px}
+</style>
+<dialog id="sheet" aria-labelledby="sheet-h"></dialog>
+<div id="toast" role="status" popover="manual" hidden></div>
+
+<svg hidden><defs>
+<symbol id="undo-i" viewBox="0 0 24 24"><path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/></symbol>
+<symbol id="gear-i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
+<symbol id="size-i" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+<symbol id="plus-i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="minus-i" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="x-i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="grip-i" viewBox="0 0 24 24"><path d="M6 8h12M6 12h12M6 16h12"/></symbol>
+<symbol id="plan-i" viewBox="0 0 24 24"><path d="M6 21V9a6 6 0 0 1 12 0v12zM6 11h12"/></symbol>
+<symbol id="explore-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/></symbol>
+<symbol id="book-i" viewBox="0 0 24 24"><path d="M3 7h18v3.500a1.500 1.500 0 0 0 0 3V17H3v-3.500a1.500 1.500 0 0 0 0-3zM14 7v10"/></symbol>
+<symbol id="money-i" viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0 12-4v4M16.500 13.500h.01"/></symbol>
+<symbol id="lists-i" viewBox="0 0 24 24"><path d="m3 6 2 2 3-4M3 16l2 2 3-4M12 6h9M12 16h9"/></symbol>
+<symbol id="walk-i" viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.600"/><path d="m9 21 2.500-6L9 12l1-5 4 1 1 3 3 1M14 21l-1-4-2-2M7 11l3-4"/></symbol>
+<symbol id="moto-i" viewBox="0 0 24 24"><circle cx="5.500" cy="16.500" r="3.500"/><circle cx="18.500" cy="16.500" r="3.500"/><path d="M9 16.500h4l3-6h-5l-4 2M14 6h3l1.500 7"/></symbol>
+<symbol id="car-i" viewBox="0 0 24 24"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2M18 16v2"/></symbol>
+<symbol id="rail-i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 21l2-4M16 21l-2-4M9 14h.01M15 14h.01"/></symbol>
+<symbol id="fly-i" viewBox="0 0 24 24"><path d="m3 13 7-2V5a2 2 0 0 1 4 0v6l7 2v2l-7-1v4l2 2H8l2-2v-4l-7 1z"/></symbol>
+<symbol id="stay-i" viewBox="0 0 24 24"><path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-8v6M6.500 11.500h.01"/></symbol>
+<symbol id="other-i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/></symbol>
+</defs></svg>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
