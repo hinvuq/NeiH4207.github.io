@@ -6,7 +6,7 @@ window.claude = { phone: true, use: async n => n === 'downloads' ? { save: async
 } } : null };
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; if (had) navigator.serviceWorker.addEventListener('controllerchange', () => dispatchEvent(new Event('chang:update')));
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); return navigator.serviceWorker.ready; }).then(r => r.active.postMessage('rest')).catch(() => {})); }
+  addEventListener('DOMContentLoaded', () => navigator.serviceWorker.register('sw.js').then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); return navigator.serviceWorker.ready; }).then(r => r.active.postMessage('rest')).catch(() => {})); }
 // Trong Safari, trước khi cài: nói cách cài, vì chuyến tạo trong Safari ở lại Safari.
 addEventListener('DOMContentLoaded', () => {
   const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches, apple = /iPhone|iPad/.test(navigator.userAgent); let hide = false; try { hide = localStorage.tip; } catch { /* tab riêng tư */ }

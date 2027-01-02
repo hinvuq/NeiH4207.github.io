@@ -181,55 +181,22 @@ export function dirLink(stops, mode) {
 }
 
 // ---------- phần thông minh chạy ngay trên máy ----------
-const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3), toTime = m => { m = Math.max(0, Math.round(m / 5) * 5); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-// Ước lượng giờ tới từng điểm. Giờ người dùng đặt là mốc; `late` là số phút trễ so với mốc.
-export function timeline(stops, mode, from = '08:30') {
-  let t = toMin(from), prev = null; return stops.map(s => {
-    const g = prev ? leg(prev, s, mode(prev, s)) : null; if (g) t += g.mins; const set = validTime(s.time) ? toMin(s.time) : null, late = set != null && prev && t - set > 10 ? Math.round(t - set) : 0;
-    const at = set != null ? Math.max(set, prev ? t : 0) : t; t = at + (s.mins || 0); prev = s; return { at: toTime(at), min: at, end: t, set: set != null, late };
-  });
-}
-// Một điểm có giờ mở cửa: đúng nếu tới trong khung giờ và còn ít nhất 30 phút trước khi đóng.
-export const isOpen = (hours, min) => !hours || hours.some(([a, b]) => min >= toMin(a) - 5 && min <= toMin(b) - 30);
-const OUT = ['sight', 'nature', 'beach', 'town'];
-export function insights({ stops, tl, w, arrive, leave }) {
-  const out = [], pins = stops.filter(hasPin), end = tl.at(-1)?.end || 0, visit = stops.reduce((n, s) => n + (s.mins || 0), 0);
-  const early = arrive ? tl.findIndex(x => x.set && x.min < toMin(arrive) + 30) : -1; if (early >= 0) out.push({ k: 'clock', t: `Bạn tới nơi lúc ${arrive}, nhưng ${stops[early].name} đang xếp lúc ${tl[early].at}.`, ask: `Xếp lại ngày này vì ${arrive} mình mới tới nơi` });
-  const go = leave ? toMin(leave.time) - (leave.type === 'fly' ? 150 : 60) : 0, over = go ? tl.findIndex(x => x.end > go) : -1; if (over >= 0) out.push({ k: 'clock', t: `${leave.title} đi lúc ${leave.time}. Nên xong mọi việc trước ${toTime(go)}.`, ask: `Xếp lại ngày này để kịp ${leave.title} lúc ${leave.time}` });
-  const late = tl.findIndex(x => x.late > 0); if (late > 0) out.push({ k: 'clock', t: `Tới ${stops[late].name} có thể trễ khoảng ${fmtMins(tl[late].late)}.`, ask: `Xếp lại giờ cho kịp ${stops[late].name}` });
-  const shut = stops.findIndex((s, i) => s.hours && !isOpen(s.hours, tl[i].min)); if (shut >= 0) out.push({ k: 'clock', t: `${stops[shut].name} thường mở ${stops[shut].hours.map(h => h.join(' đến ')).join(' và ')}. Lịch đang xếp lúc ${tl[shut].at}.`, ask: `Dời ${stops[shut].name} vào giờ mở cửa` });
-  if (w) { const o = stops.filter(s => OUT.includes(s.cat)); if (w.rain >= 55 && o.length) out.push({ k: 'rain', t: `Khả năng mưa ${w.rain}%, có ${o.length} điểm ngoài trời.`, ask: 'Đổi lịch ngày này sang các điểm trong nhà vì trời có thể mưa' });
-    const hot = stops.filter((s, i) => OUT.includes(s.cat) && tl[i].min >= 660 && tl[i].min < 900); if (w.max >= 34 && hot.length) out.push({ k: 'sun', t: `Nóng ${w.max}°C. ${hot[0].name} rơi vào giữa trưa.`, ask: `Dời ${hot[0].name} sang sáng sớm hoặc chiều mát` });
-    const sun = stops.findIndex(s => /hoàng hôn/i.test(s.name + ' ' + (s.note || ''))); if (sun >= 0 && tl[sun].min > toMin(w.sunset) - 5) out.push({ k: 'sun', t: `Mặt trời lặn lúc ${w.sunset}. Nên tới ${stops[sun].name} trước đó khoảng 30 phút.`, ask: `Dời ${stops[sun].name} để kịp hoàng hôn lúc ${w.sunset}` }); }
-  if (pins.length > 3 && pins.length === stops.length && !stops.some(s => s.time)) { const a = pathKm(pins), b = pathKm(pins, bestOrder(pins)); if (a - b > 1.5 && b < a * .8) out.push({ k: 'pin', t: `Đổi thứ tự sẽ bớt khoảng ${fmtKm(a - b)} đường đi.`, best: true }); }
-  if (stops.length > 3 && (visit > 600 || end > 1350)) out.push({ k: 'clock', t: `Ngày này khá dày, xong khoảng ${toTime(Math.min(end, 1439))}.`, ask: 'Giảm bớt điểm cho ngày này đỡ mệt' });
-  if (stops.length > 3 && !stops.some(s => ['food', 'cafe'].includes(s.cat))) out.push({ k: 'food', t: 'Chưa có chỗ ăn trong ngày.', ask: 'Gợi ý chỗ ăn gần các điểm trong ngày này' });
-  return out.slice(0, 2);
-}
+export const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3), toTime = m => { m = Math.max(0, Math.round(m / 5) * 5); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 // Đọc một câu như "Phnom Penh 3 ngày, 2 người, thích chợ, 10 triệu, từ 5/1"
 const LIKE = { food: 'an|am thuc|food|hai san|quan', cafe: 'ca phe|cafe|coffee', beach: 'bien|beach|tam', nature: 'nui|rung|thien nhien|trek|thac|ho', culture: 'chua|den|bao tang|lich su|van hoa', shop: 'cho|mua sam|shopping', sight: 'check in|chup anh|ngam' };
 export function parseAsk(text, areas, cities, now = today()) {
-  const f = ' ' + fold(text).replace(/\s+/g, ' ') + ' ', o = { days: 0, people: 0, budget: 0, start: '', likes: [], place: null, area: null };
+  const f = ' ' + fold(text).replace(/\s+/g, ' ') + ' ', o = { days: 0, people: 0, budget: 0, start: '', likes: [], place: null, area: null, hour: '' };
   let m = f.match(/(\d+)\s*(?:ngay|days?|n)(?=\d|\W)/); if (m) o.days = Math.min(30, +m[1]); else if ((m = f.match(/(\d+)\s*(?:tuan|weeks?)\b/))) o.days = Math.min(30, m[1] * 7); else if (/cuoi tuan/.test(f)) o.days = 2;
   m = f.match(/(\d+)\s*(?:nguoi|ban|khach|people)/); if (m) o.people = Math.min(20, +m[1]); else if (/vo chong|cap doi|nguoi yeu/.test(f)) o.people = 2; else if (/mot minh|solo/.test(f)) o.people = 1;
   m = f.match(/(\d+(?:[.,]\d+)?)\s*(tr|trieu|m)\b/); if (m) o.budget = Math.round(+m[1].replace(',', '.') * 1e6);
   if (/hom nay|today|toi nay|chieu nay/.test(f)) o.start = now; else if (/ngay mai|\bmai\b|tomorrow/.test(f)) o.start = addDays(now, 1); else if (/cuoi tuan/.test(f)) o.start = addDays(now, (6 - new Date(utc(now)).getUTCDay() + 7) % 7); else if ((m = f.match(/\b(\d{1,2})[\/](\d{1,2})(?:[\/](\d{4}))?\b/))) { const y = +now.slice(0, 4), mk = yy => `${yy}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; let d = mk(m[3] || y); if (!m[3] && validDate(d) && d < now) d = mk(y + 1); if (validDate(d)) o.start = d; }
+  // giờ bắt đầu: "từ 10h", "9 giờ sáng", "bay tới 14:30", "chiều nay"
+  m = f.match(/\b(\d{1,2})\s*(?::|h|gio|g)\s*(\d{2})?\s*(sang|trua|chieu|toi|dem|ruoi)?(?![a-z0-9])/); const cue = m && (/\d\s*:/.test(m[0]) || m[3] || /(tu|luc|bat dau|toi|den|dap|ha canh|khoi hanh|tam|khoang|xuat phat)\s*(luc|tam|khoang)?\s*$/.test(f.slice(0, m.index)));
+  if (cue && +m[1] < 24 && +(m[2] || 0) < 60) { let h = +m[1]; if (/chieu|toi|dem/.test(m[3] || '') && h < 12) h += 12; else if (m[3] === 'trua' && h < 10) h += 12; o.hour = `${String(h % 24).padStart(2, '0')}:${m[2] || (m[3] === 'ruoi' ? '30' : '00')}`; }
+  else if (/trua (nay|mai)/.test(f)) o.hour = '12:00'; else if (/chieu (nay|mai)/.test(f)) o.hour = '14:00'; else if (/toi (nay|mai)/.test(f)) o.hour = '18:00';
   for (const [c, r] of Object.entries(LIKE)) if (new RegExp(`\\b(${r})\\b`).test(f)) o.likes.push(c);
   const alias = { sg: ['sai gon', 'hcm', 'tphcm', 'ho chi minh'], hl: ['ha long', 'cat ba'], pp: ['phnom penh', 'nam vang', 'phnompenh', 'pnompenh'], sp: ['sapa', 'sa pa'], pq: ['phu quoc'] };
   const hit = areas.filter(a => [fold(a.name), ...(alias[a.a] || [])].some(n => f.includes(' ' + n + ' ') || f.includes(' ' + n + ',') || f.includes(' ' + n + '.'))); if (hit.length) { o.area = hit.map(a => a.a); o.place = hit[0]; }
   else { let best = null; for (const c of cities) { const n = fold(c.name); if (n.length > 3 && (!best || n.length > best.n) && (f.includes(' ' + n + ' ') || f.includes(' ' + n + ','))) best = { c, n: n.length }; } o.place = best?.c || null; }
   return o;
-}
-// Lên lịch không cần AI: chọn điểm hợp sở thích, gom theo đường đi, chia đều các ngày rồi xếp giờ.
-export function autoPlan(pool, days, likes, usual, now = 0) { // now: phút hiện tại nếu ngày đầu là hôm nay
-  const late = Math.max(0, Math.ceil((now + 30) / 15) * 15 - 510) * (now ? 1 : 0);
-  const score = (p, i) => 20 - i + (likes.includes(p.cat) ? 9 : 0), pick = pool.map((p, i) => [score(p, i), p]).sort((a, b) => b[0] - a[0]).slice(0, Math.max(3, days * 5 - Math.round(Math.min(late, 660) / 110))).map(x => x[1]); if (!pick.length) return [];
-  const night = p => /đêm|buổi tối|dạo tối|18:00|18 giờ|lên đèn/i.test(p.name + p.tip), dusk = p => /hoàng hôn/i.test(p.name + p.tip), day = pick.filter(p => !night(p) && !dusk(p)), eve = pick.filter(night), sun = pick.filter(dusk), o = day.length ? bestOrder(day).map(i => day[i]) : [], out = Array.from({ length: days }, () => []), room = i => Math.max(1, Math.ceil((o.length - done) / Math.max(1, days - i - (i ? 0 : Math.min(1, late / 540))))); let d = 0, used = late, done = 0;
-  for (const p of o) { if ((out[d].length || (!d && late)) && (out[d].length >= room(d) || used + p.mins > (!d && late ? 540 : 470)) && d < days - 1) { done += out[d].length; d++; used = 0; } out[d].push(p); used += p.mins + 25; }
-  const close = (p, max) => { const c = out.map((x, i) => [x.length ? Math.min(...x.map(y => km(y, p))) : 8, i]).filter(x => !max[x[1]]).sort((a, b) => a[0] - b[0])[0]; return c ? c[1] : -1; }; const hs = now > 1005 ? { 0: 1 } : {}, hn = now > 1260 ? { 0: 1 } : {};
-  for (const p of sun) { const i = close(p, hs); if (i >= 0) { hs[i] = 1; out[i].push({ ...p, time: '17:00' }); } } for (const p of eve) { const i = close(p, hn); if (i >= 0) { hn[i] = 1; out[i].push({ ...p, time: i ? '18:30' : toTime(Math.max(1110, now ? now + 30 : 0)) }); } }
-  const tm = x => timeline(x, (a, b) => pickMode(a, b, usual), x === out[0] || x.first ? toTime(510 + late) : undefined), wrong = x => tm(x).filter((t, i) => !isOpen(x[i].hours, t.min)).length;
-  return out.map((x, di) => { if (!di) x = x.filter(p => !late || (p.time ? toMin(p.time) > now : !p.time)); x.first = !di; // dời điểm bị xếp ngoài giờ mở cửa tới vị trí hợp lý đầu tiên trong ngày
-    for (let n = 0; n < 4 && wrong(x); n++) { const i = tm(x).findIndex((t, k) => !isOpen(x[k].hours, t.min)), rest = x.filter((_, k) => k !== i), c = Array.from({ length: rest.length + 1 }, (_, k) => [...rest.slice(0, k), x[i], ...rest.slice(k)]).map(c => (c.first = !di, c)).sort((a, b) => wrong(a) - wrong(b) || pathKm(a) - pathKm(b))[0]; if (wrong(c) >= wrong(x)) break; x = c; }
-    const tl = tm(x); return x.map((p, i) => ({ ...p, time: p.time || (tl[i].min < 1000 ? tl[i].at : '') })); });
 }

@@ -3,6 +3,7 @@
 import { km, fold, PER_USD } from './logic.js';
 import { places } from './guide.js';
 import { PHOTOS } from './photos.js';
+import { openOn } from './schedule.js';
 
 export const online = () => !window.claude?.use || !!window.claude.phone; // bản trong Claude không gọi được trang khác
 const mem = (() => { try { return JSON.parse(localStorage.getItem('chang:net')) || {}; } catch { return {}; } })();
@@ -41,6 +42,17 @@ export async function checkPin(s) {
   if (!Number.isFinite(s.lat)) { const r = await findPlaces(s.name, s.near); const h = r.find(x => same(x.name, s.name)); return h ? { ...s, lat: h.lat, lng: h.lng, pin: 'ok' } : { ...s, pin: 'none' }; }
   const r = await findPlaces(s.name, s, 5), h = r.filter(x => same(x.name, s.name) && km(x, s) < 6).sort((a, b) => km(a, s) - km(b, s))[0];
   return h ? { ...s, lat: h.lat, lng: h.lng, pin: 'ok' } : { ...s, pin: 'est' };
+}
+
+// ---------- giờ mở cửa ----------
+const hKey = s => `h:${fold(s.name)}:${s.lat?.toFixed(2)},${s.lng?.toFixed(2)}`;
+// Thứ tự tin cậy: người dùng tự nhập, danh sách có sẵn, OpenStreetMap, rồi tới phỏng đoán của AI (có dấu ~).
+export const hoursOf = s => s.hours && s.hours[0] !== '~' ? s.hours : guideMatch(s)?.hours || mem[hKey(s)]?.v || s.hours || '';
+export async function loadHours(list) { // hỏi một lần cho nhiều nơi, rồi nhớ hai tuần
+  if (!online()) return false; const ask = list.filter(s => Number.isFinite(s.lat) && !['town', 'beach'].includes(s.cat) && !(s.hours && s.hours[0] !== '~') && !guideMatch(s) && !(mem[hKey(s)] && Date.now() - mem[hKey(s)].t < 14 * 864e5)).slice(0, 25); if (!ask.length) return false;
+  const q = `[out:json][timeout:12];(${ask.map(s => `nwr(around:160,${s.lat.toFixed(5)},${s.lng.toFixed(5)})[opening_hours][name];`).join('')});out tags center 400;`; let E; const c = new AbortController(), x = setTimeout(() => c.abort(), 14000);
+  try { const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: q }), signal: c.signal }); if (!r.ok) return false; E = (await r.json()).elements || []; } catch { return false; } finally { clearTimeout(x); }
+  let n = 0; for (const s of ask) { const h = E.map(e => { const p = e.center || e; return { d: km(s, { lat: p.lat, lng: p.lon }), t: e.tags }; }).filter(e => e.d < .25 && [e.t.name, e.t['name:en'], e.t['name:vi']].some(v => v && same(v, s.name)) && openOn(e.t.opening_hours, 1)).sort((a, b) => a.d - b.d)[0]?.t.opening_hours || ''; mem[hKey(s)] = { t: Date.now(), v: h }; if (h) n++; } keep(); return n > 0;
 }
 
 // ---------- ảnh ----------

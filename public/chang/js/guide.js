@@ -2,12 +2,12 @@
 // Dòng: [khóa, tên, loại, vĩ độ, kinh độ, số phút, mẹo, tên tiếng Anh cũ]
 const AREAS = {
   pp: ['Phnom Penh', 'KH', [
-    ['palace', 'Hoàng cung và Chùa Bạc', 'culture', 11.5638, 104.9301, 90, 'Thường mở 8:00 đến 10:30 và 14:00 đến 17:00, vé khoảng 10 USD. Mặc áo có tay, quần hoặc váy qua gối. Ngày lễ nên hỏi lại trước khi đi.'],
+    ['palace', 'Hoàng cung và Chùa Bạc', 'culture', 11.5638, 104.9301, 90, 'Vé khoảng 10 USD. Mặc áo có tay, quần hoặc váy qua gối. Có thể đóng khi có lễ của hoàng gia.'],
     ['river', 'Bờ sông Sisowath', 'sight', 11.5685, 104.9318, 60, 'Chỗ ngắm hoàng hôn nơi sông Tonlé Sap gặp Mekong.'],
     ['walk', 'Phố đi bộ Chaktomuk', 'town', 11.5665, 104.9322, 90, 'Dịp năm mới mở 31/12 đến 3/1, từ 18:00 đến 23:00. Có đồ ăn và biểu diễn. Ghim ước chừng.'],
     ['night', 'Chợ đêm Phsar Reatrey', 'food', 11.5741, 104.9272, 75, 'Mua đồ ăn rồi ngồi chiếu ở giữa chợ.'],
-    ['s21', 'Bảo tàng Tuol Sleng (S-21)', 'culture', 11.5494, 104.9176, 120, 'Thường mở 8:00 đến 17:00, vé khoảng 5 USD, thuê thêm máy thuyết minh. Nội dung nặng nề; nên đi trước Choeung Ek.'],
-    ['ek', 'Cánh đồng chết Choeung Ek', 'culture', 11.4840, 104.9023, 120, 'Thường mở 7:30 đến 17:30, vé khoảng 6 USD gồm máy thuyết minh. Cách trung tâm khoảng 15 km.'],
+    ['s21', 'Bảo tàng Tuol Sleng (S-21)', 'culture', 11.5494, 104.9176, 120, 'Vé khoảng 5 USD, thuê thêm máy thuyết minh. Nội dung nặng nề; nên đi trước Choeung Ek.'],
+    ['ek', 'Cánh đồng chết Choeung Ek', 'culture', 11.4840, 104.9023, 120, 'Vé khoảng 6 USD gồm máy thuyết minh. Cách trung tâm khoảng 15 km.'],
     ['museum', 'Bảo tàng Quốc gia Campuchia', 'culture', 11.5655, 104.9293, 90, 'Tượng Khmer thời Angkor quanh một sân vườn. Vé khoảng 10 USD.'],
     ['phnom', 'Chùa Wat Phnom', 'sight', 11.5761, 104.9232, 45, 'Ngọn đồi gắn với tên thành phố. Đi sáng sớm cho mát.'],
     ['thmei', 'Chợ Trung tâm (Phsar Thmei)', 'shop', 11.5696, 104.9211, 60, 'Mái vòm art deco màu vàng. Nhớ trả giá.'],
@@ -170,6 +170,19 @@ export const PACK = {
   'Xe máy': ['Bằng lái', 'Mũ bảo hiểm vừa đầu', 'Găng tay', 'Áo mưa bộ', 'Dây chằng đồ', 'Túi sơ cứu nhỏ'],
   'Nước ngoài': ['Thị thực hoặc tờ khai nhập cảnh', 'Bảo hiểm du lịch', 'eSIM hoặc chuyển vùng', 'Bản sao giấy tờ', 'Tiền địa phương'],
 };
-// Giờ mở cửa thường gặp của vài nơi hay nghỉ trưa hoặc đóng sớm. Chỉ để nhắc, luôn nên hỏi lại.
-export const HOURS = { 'pp:palace': [['08:00', '10:30'], ['14:00', '17:00']], 'pp:s21': [['08:00', '17:00']], 'pp:ek': [['07:30', '17:30']], 'pp:museum': [['08:00', '17:00']], 'hn:mau': [['07:30', '10:30']] };
-for (const p of places) p.hours = HOURS[p.key] || null;
+// Giờ mở cửa thường gặp, viết theo kiểu OpenStreetMap. Đã đối chiếu tháng 1/2027 với OpenStreetMap và các trang du lịch.
+// Dấu ~ ở đầu: chỉ là ước chừng, chưa tìm được nguồn ghi rõ.
+export const HOURS = {
+  'pp:palace': '08:00-11:00,14:00-17:00', 'pp:s21': '08:00-17:00', 'pp:ek': '07:30-17:30', 'pp:museum': '08:00-17:00', 'pp:phnom': '07:00-18:30', 'pp:thmei': '07:00-17:30', 'pp:russian': '07:00-17:00', 'pp:night': '17:00-23:00', 'pp:walk': '~Fr-Su 18:00-23:00', 'pp:bassac': '~17:00-23:30', 'pp:factory': '~08:00-18:00', 'pp:dach': '~07:00-17:00',
+  'hn:lake': '07:00-18:00', 'hn:lit': '08:00-17:00', 'hn:mau': 'Tu-Th 07:30-10:30; Sa-Su 07:30-11:00', 'hn:cit': '08:00-17:00', 'hn:hoa': '08:00-17:00', 'hn:tran': '07:30-11:30,13:30-17:30', 'hn:giang': '~07:00-22:00', 'hn:dong': '06:00-19:00', 'hn:eth': 'Tu-Su 08:30-17:30',
+  'nb:trang': '~07:00-17:00', 'nb:tam': '06:00-18:00', 'nb:mua': '~06:30-18:00', 'nb:bich': '07:30-16:30', 'nb:hoalu': '07:00-17:00', 'nb:bai': '~07:00-18:00', 'hl:sung': '~07:30-17:00', 'hl:titop': '~07:30-17:00', 'hl:lan': '~07:30-17:00', 'hl:catba': '~07:00-17:00',
+  'sp:fan': '08:00-16:30', 'sp:cat': '~07:00-18:00', 'sp:ham': '~07:00-18:00', 'sp:bac': '~07:00-17:30', 'hue:imp': '07:00-17:00', 'hue:thien': '08:00-18:00', 'hue:khai': '07:00-17:00', 'hue:minh': '~07:00-17:00', 'hue:tu': '07:00-17:30', 'hue:ba': '~06:00-18:00',
+  'dn:marb': '07:00-17:30', 'dn:linh': '06:00-21:00', 'dn:cham': '07:30-17:00', 'dn:han': '06:00-19:00', 'ha:old': '~08:00-21:00', 'ha:mkt': '~06:00-18:00', 'ha:tra': '~07:00-17:00', 'ha:myson': '~06:00-17:00', 'nt:ponagar': '~07:00-17:30', 'nt:long': '~07:30-17:00', 'nt:chong': '~06:00-18:00',
+  'dl:ga': '08:00-16:30', 'dl:crazy': '08:30-19:00', 'dl:dat': '~07:30-17:00', 'dl:phuoc': '~07:00-17:00', 'dl:lang': '~07:30-17:00', 'dl:night': '~17:00-23:00', 'sg:war': '07:30-17:30', 'sg:pal': '~08:00-16:30', 'sg:post': '~07:30-18:00', 'sg:ben': '06:00-18:00', 'sg:jade': '~07:00-18:00', 'sg:cuchi': '07:00-17:00',
+  'ct:cai': '05:00-09:00', 'ct:binh': '~08:00-12:00,14:00-17:00', 'pq:cau': '~06:00-19:00', 'pq:hon': '~09:00-17:30', 'pq:nmkt': '~17:00-23:00',
+  'bk:grand': '08:30-16:30', 'bk:pho': '08:00-18:30', 'bk:arun': '08:00-18:00', 'bk:china': '~17:00-23:30', 'bk:jim': '10:00-17:00', 'bk:chat': 'Sa-Su 09:00-18:00', 'si:gard': '09:00-21:00', 'si:bot': '05:00-24:00', 'si:max': '08:00-22:00', 'si:gal': '10:00-19:00',
+  'ky:fush': '24/7', 'ky:kiyo': '06:00-18:00', 'ky:kin': '09:00-17:00', 'ky:ara': '24/7', 'ky:nish': '10:00-18:00', 'tk:sen': '06:00-17:00', 'tk:ueno': 'Tu-Su 09:30-17:00', 'tk:tsu': '05:00-14:00', 'tk:mei': '~06:40-16:20', 'tk:gyo': 'Tu-Su 09:00-16:30',
+};
+// Khung giờ đẹp nhất để tới, nếu xếp được.
+export const BEST = { 'pp:river': 'sunset', 'pp:phnom': '07:00-09:30', 'pp:indep': '18:00-21:30', 'pp:botum': '16:30-18:30', 'pp:pich': '17:30-21:00', 'pp:dach': '07:00-10:00', 'pp:russian': '07:00-11:30', 'pp:bassac': '18:00-20:30', 'pp:night': '18:00-20:30', 'pp:walk': '18:00-20:30', 'hn:lake': '07:00-09:30', 'hn:tran': '16:00-17:00', 'hn:oldq': '16:00-20:00', 'nb:mua': '15:30-16:45', 'nb:trang': '07:00-10:00', 'sp:fan': '08:00-10:00', 'dn:drag': '20:15-20:50', 'dn:mykhe': '06:00-09:00', 'dn:hai': '07:00-10:30', 'ha:bridge': '07:00-08:30', 'ha:old': '16:00-19:00', 'ha:myson': '06:30-08:30', 'nt:chong': 'sunset', 'dl:lang': '07:30-10:00', 'dl:night': '18:00-20:30', 'sg:nguyen': '18:00-21:00', 'ct:cai': '05:30-07:00', 'ct:ninh': '17:30-20:30', 'pq:cau': 'sunset', 'pq:hon': '09:00-10:30', 'pq:nmkt': '18:00-20:30', 'bk:grand': '08:30-10:00', 'bk:china': '18:00-20:30', 'si:gard': '17:30-18:45', 'ky:fush': '06:30-09:00', 'ky:ara': '06:30-09:00', 'ky:gion': '16:30-19:30', 'ky:kiyo': '06:30-09:30', 'tk:tsu': '07:00-10:30', 'tk:shib': '17:00-21:00' };
+for (const p of places) { p.hours = HOURS[p.key] || ''; p.best = BEST[p.key] || ''; }
