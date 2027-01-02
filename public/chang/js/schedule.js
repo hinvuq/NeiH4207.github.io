@@ -32,11 +32,12 @@ export const fits = (s, min, dow) => { const w = openOn(s.hours, dow); return !w
 const HOT = ['nature', 'beach', 'town', 'sight'], EAT = ['food', 'cafe'];
 function run(list, c) {
   let t = c.from, prev = c.at || null, cost = 0, ate = c.from >= 810; const at = [], bad = [];
+  if (!c.today && list[0]?.lock && validTime(list[0].time)) t = Math.min(t, toMin(list[0].time)); // giờ đã khóa sớm hơn giờ bắt đầu thì đi sớm hơn
   if (c.home && hasPin(c.home) && hasPin(list[0]) && km(c.home, list[0]) > 25) cost += leg(c.home, list[0], c.mode(c.home, list[0])).mins * 1.1; // sáng nay còn ở nơi của tối qua
   for (const [i, s] of list.entries()) {
     const g = prev && hasPin(prev) && hasPin(s) ? leg(prev, s, c.mode(prev, s)) : null; if (g) { t += g.mins; cost += g.mins * 1.1; } let e = enter(s, t, c.dow);
     if (!ate) { if (EAT.includes(s.cat) && e && e[0] >= 645 && e[0] <= 840) ate = true; else if (e && e[0] - t >= 40 && e[0] > 690) ate = true; else if (t >= 690 && t < 900) { t += 50; ate = true; e = enter(s, t, c.dow); } }
-    if (s.lock && validTime(s.time)) { const k = toMin(s.time); if (t > k + 10) { cost += 3000; bad.push(i); } e = [Math.max(t, k), stayOf(s)]; }
+    if (s.lock && validTime(s.time)) { const k = toMin(s.time); if (t > k + 10) { cost += 3000; if (i) bad.push(i); } e = [Math.max(t, k), stayOf(s)]; }
     if (!e) { bad.push(i); cost += 5000; e = [t, stayOf(s)]; }
     let [x, stay] = e; cost += (x - t) * .7 + (stayOf(s) - stay) * .6;
     if (s.best && !s.lock) { const [a, b] = s.best === 'sunset' ? [c.sunset - 50, c.sunset - 10] : s.best.split('-').map(toMin); const eve = a >= 960; if (x < a && (eve || a - x <= 100)) { const y = enter(s, a, c.dow); if (y && y[0] === a) { cost += eve ? Math.min(55, (a - x) * .5) : (a - x) * .7; [x, stay] = y; } } cost += Math.min(150, x < a ? a - x : x > b ? x - b : 0) * .8; }
