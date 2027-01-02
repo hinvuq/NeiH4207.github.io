@@ -35,6 +35,9 @@ export async function findPlaces(q, near, limit = 6) {
 }
 const words = s => fold(s).split(/[^a-z0-9]+/).filter(w => w.length > 1 && !['the', 'wat', 'chua', 'cho', 'nha', 'hang', 'quan', 'of', 'market', 'temple', 'museum', 'bao', 'tang', 'restaurant', 'cafe', 'phnom', 'penh'].includes(w));
 const same = (a, b) => { const x = words(a), y = words(b); if (!x.length || !y.length) { const A = fold(a), B = fold(b); return A === B || (x.length === y.length && Math.min(A.length, B.length) > 6 && (A.includes(B) || B.includes(A))); } const n = x.filter(w => y.some(v => v === w || (w.length > 4 && (v.startsWith(w) || w.startsWith(v))))).length; return n / Math.min(x.length, y.length) >= .6; };
+export const alike = (a, b) => !!a && !!b && same(a, b);
+// Tên tìm được phải chứa phần lớn chữ trong tên người dùng gõ; hai khách sạn có chung một chữ vẫn là hai nơi khác nhau.
+export const named = (hit, q) => { const w = words(q), h = words(hit); return w.length ? w.filter(x => h.includes(x)).length / w.length > .7 : fold(hit).includes(fold(q)); };
 export const guideMatch = s => places.find(p => (fold(p.name) === fold(s.name) || fold(p.en) === fold(s.name))) || places.find(p => Number.isFinite(s.lat) && km(p, s) < 2 && (same(p.name, s.name) || same(p.en, s.name)));
 // Ghim do AI đưa ra có thể lệch, nên đối chiếu với danh sách có sẵn rồi tới OpenStreetMap.
 export async function checkPin(s) {

@@ -28,23 +28,27 @@ const stayOf = s => s.mins > 0 ? s.mins : 45, need = s => Math.min(stayOf(s), Ma
 function enter(s, t, dow) { for (const [a, b] of windows(s, dow)) { const x = Math.max(t, a); if (x + need(s) <= b) return [x, Math.min(stayOf(s), b - x)]; } return null; }
 export const fits = (s, min, dow) => { const w = openOn(s.hours, dow); return !w || w.some(([a, b]) => min >= a - 5 && min + need(s) <= b + 5); };
 
+// Vé và đặt chỗ là mốc cố định. Không biết chỗ thì chừa 25 phút để tới, 20 phút để rời đi.
+const slack = (a, b) => (b.fixed && !hasPin(b) ? 25 : 0) + (a?.fixed && !hasPin(a) ? 20 : 0), real = l => l.filter(s => !s.fixed);
 // ---------- đi thử một ngày theo thứ tự cho trước ----------
 const HOT = ['nature', 'beach', 'town', 'sight'], EAT = ['food', 'cafe'];
 function run(list, c) {
   let t = c.from, prev = c.at || null, cost = 0, ate = c.from >= 810; const at = [], bad = [];
-  if (!c.today && list[0]?.lock && validTime(list[0].time)) t = Math.min(t, toMin(list[0].time)); // giờ đã khóa sớm hơn giờ bắt đầu thì đi sớm hơn
-  if (c.home && hasPin(c.home) && hasPin(list[0]) && km(c.home, list[0]) > 25) cost += leg(c.home, list[0], c.mode(c.home, list[0])).mins * 1.1; // sáng nay còn ở nơi của tối qua
+  if (!c.today && list[0]?.lock && validTime(list[0].time)) t = Math.min(t, toMin(list[0].time) - (c.at && hasPin(c.at) && hasPin(list[0]) ? leg(c.at, list[0], c.mode(c.at, list[0])).mins : 0)); // giờ đã khóa sớm hơn giờ bắt đầu thì đi sớm hơn
+  if (c.home && !c.at && hasPin(c.home) && hasPin(list[0]) && km(c.home, list[0]) > 25) cost += leg(c.home, list[0], c.mode(c.home, list[0])).mins * 1.1; // sáng nay còn ở nơi của tối qua
   for (const [i, s] of list.entries()) {
-    const g = prev && hasPin(prev) && hasPin(s) ? leg(prev, s, c.mode(prev, s)) : null; if (g) { t += g.mins; cost += g.mins * 1.1; } let e = enter(s, t, c.dow);
+    const g = prev && hasPin(prev) && hasPin(s) ? leg(prev, s, c.mode(prev, s)) : null; if (g) { t += g.mins; cost += g.mins * 1.1; } t += slack(prev, s); let e = enter(s, t, c.dow);
     if (!ate) { if (EAT.includes(s.cat) && e && e[0] >= 645 && e[0] <= 840) ate = true; else if (e && e[0] - t >= 40 && e[0] > 690) ate = true; else if (t >= 690 && t < 900) { t += 50; ate = true; e = enter(s, t, c.dow); } }
-    if (s.lock && validTime(s.time)) { const k = toMin(s.time); if (t > k + 10) { cost += 3000; if (i) bad.push(i); } e = [Math.max(t, k), stayOf(s)]; }
+    if (s.lock && validTime(s.time)) { const k = toMin(s.time); if (t > k + (s.fixed ? 2 : 10)) { cost += 3000; if (i) bad.push(i); } e = [Math.max(t, k), stayOf(s)]; }
     if (!e) { bad.push(i); cost += 5000; e = [t, stayOf(s)]; }
-    let [x, stay] = e; cost += (x - t) * .7 + (stayOf(s) - stay) * .6;
+    const free = t; let [x, stay] = e; cost += (x - t) * .7 + (stayOf(s) - stay) * .6;
     if (s.best && !s.lock) { const [a, b] = s.best === 'sunset' ? [c.sunset - 50, c.sunset - 10] : s.best.split('-').map(toMin); const eve = a >= 960; if (x < a && (eve || a - x <= 100)) { const y = enter(s, a, c.dow); if (y && y[0] === a) { cost += eve ? Math.min(55, (a - x) * .5) : (a - x) * .7; [x, stay] = y; } } cost += Math.min(150, x < a ? a - x : x > b ? x - b : 0) * .8; }
+    if (i && x - free > 120) cost += (x - free - 120) * .25; // trống quá lâu giữa ngày
     if (s.after && list.slice(i + 1).some(y => y.key === s.after)) cost += 30;
     if (HOT.includes(s.cat) && x >= 675 && x < 870) cost += 22; if (x >= 1380) { bad.push(i); cost += 2000; }
     at.push({ min: x, stay }); t = x + stay; prev = s;
   }
+  if (c.back && prev && hasPin(prev) && hasPin(c.back)) cost += leg(prev, c.back, c.mode(prev, c.back)).mins * 1.1; // tối còn về nơi ở
   if (t > 1335) cost += (t - 1335) * 4; return { at, bad, cost, end: t };
 }
 function orders(n) { const out = [], a = [...Array(n).keys()], go = k => { if (k === n) return out.push([...a]); for (let i = k; i < n; i++) { [a[k], a[i]] = [a[i], a[k]]; go(k + 1); [a[k], a[i]] = [a[i], a[k]]; } }; go(0); return out; }
@@ -58,15 +62,17 @@ function best(list, c) { // thứ tự tốt nhất: thử hết khi ít điểm
 const ctx = c => ({ sunset: 1065, mode: (a, b) => b.mode || pickMode(a, b, c.usual || 'car'), at: null, ...c, from: Math.round(c.from) });
 // Xếp một ngày. `out` là những nơi không kịp giờ mở cửa.
 export function planDay(list, c) {
-  c = ctx(c); let keep = [...list]; const out = []; let r = best(keep, c);
-  while (r.bad.length && keep.length) { let pick = null; for (const s of keep) { if (s.lock && r.bad.length && keep.some(x => !x.lock)) continue; const k = best(keep.filter(x => x !== s), c); if (!pick || k.bad.length < pick.r.bad.length || (k.bad.length === pick.r.bad.length && k.cost < pick.r.cost)) pick = { s, r: k }; } if (!pick) break; out.push(pick.s); keep = keep.filter(x => x !== pick.s); r = pick.r; }
-  return { list: r.list.map((s, i) => s.lock && validTime(s.time) ? s : { ...s, time: toTime(r.at[i].min) }), out, cost: r.cost, end: r.end };
+  c = ctx(c); let keep = [...list, ...(c.fixed || [])]; const out = []; let r = best(keep, c);
+  while (r.bad.length && keep.length) { let pick = null; for (const s of keep) { if (s.lock) continue; const k = best(keep.filter(x => x !== s), c); if (!pick || k.bad.length < pick.r.bad.length || (k.bad.length === pick.r.bad.length && k.cost < pick.r.cost)) pick = { s, r: k }; } if (!pick) break; out.push(pick.s); keep = keep.filter(x => x !== pick.s); r = pick.r; }
+  return { list: real(r.list.map((s, i) => s.lock && validTime(s.time) ? s : { ...s, time: toTime(r.at[i].min) })), out, cost: r.cost, end: r.end };
 }
 // Giữ nguyên thứ tự người dùng chọn, chỉ tính lại giờ tới.
-export function retime(list, c) { const r = run(list, ctx(c)); return list.map((s, i) => s.lock && validTime(s.time) ? s : { ...s, time: toTime(r.at[i].min) }); }
+// Xen các mốc cố định vào một thứ tự cho trước, ở chỗ ít vướng nhất.
+export function weave(list, c) { const k = ctx(c); let l = [...list], from = 0; for (const f of [...(c.fixed || [])].sort((a, b) => a.time < b.time ? -1 : 1)) { let top = null; for (let i = from; i <= l.length; i++) { const x = [...l.slice(0, i), f, ...l.slice(i)], cost = run(x, k).cost; if (!top || cost < top.cost - .01) top = { x, i, cost }; } l = top.x; from = top.i + 1; } return l; }
+export function retime(list, c) { list = weave(list, c); const r = run(list, ctx(c)); return real(list.map((s, i) => s.lock && validTime(s.time) ? s : { ...s, time: toTime(r.at[i].min) })); }
 // Thêm một nơi vào chỗ hợp lý nhất trong ngày, cố giữ thứ tự các nơi khác; null là không còn chỗ hợp giờ.
 export function insert(list, s, c) {
-  const k = ctx(c); let top = null; for (let i = 0; i <= list.length; i++) { const l = [...list.slice(0, i), s, ...list.slice(i)], r = run(l, k); if (!r.bad.length && r.end <= 1395 && (!top || r.cost < top.cost)) top = { l, cost: r.cost }; }
+  const k = ctx(c); let top = null; for (let i = 0; i <= list.length; i++) { const l = [...list.slice(0, i), s, ...list.slice(i)], r = run(weave(l, c), k); if (!r.bad.length && r.end <= 1395 && (!top || r.cost < top.cost)) top = { l, cost: r.cost }; }
   if (top) return retime(top.l, c); const p = planDay([...list, s], c); return p.out.length || p.end > 1395 ? null : p.list; // không chen vào được thì thử xếp lại cả ngày
 }
 // Nơi chỉ mở lúc sáng sớm (như chợ nổi): ngày đó phải đi sớm hơn thường lệ.
@@ -96,10 +102,10 @@ export function autoPlan(pool, cs, likes) {
 }
 
 // ---------- giờ tới từng điểm theo lịch đang có ----------
-export function timeline(stops, mode, from = '08:30', dow = null) {
-  let t = toMin(from), prev = null; return stops.map(s => {
-    const g = prev ? leg(prev, s, mode(prev, s)) : null; if (g) t += g.mins; const free = t, set = validTime(s.time) ? toMin(s.time) : null, late = set != null && prev && t - set > 10 ? Math.round(t - set) : 0;
-    const e = set == null && dow != null && openOn(s.hours, dow) ? enter(s, t, dow) : null, at = set != null ? Math.max(set, prev ? t : 0) : e ? e[0] : t, W = dow != null && openOn(s.hours, dow)?.find(([a, b]) => at >= a - 5 && at < b), stay = W ? Math.min(s.mins || 0, W[1] - at) : s.mins || 0; t = at + stay; const r = { at: toTime(at), min: at, end: t, cut: W && (s.mins || 0) - stay >= 10 ? { shut: hm(W[1]), stay } : null, set: set != null, late, wait: prev ? Math.max(0, at - free) : 0 }; prev = s; return r;
+export function timeline(stops, mode, from = '08:30', dow = null, start = null) { // start: nơi ở, nếu biết
+  let t = toMin(from), prev = start; return stops.map(s => {
+    const g = prev ? leg(prev, s, mode(prev, s)) : null; if (g) t += g.mins; t += slack(prev, s); const free = t, set = validTime(s.time) ? toMin(s.time) : null, late = set != null && prev && !s.done && t - set > 10 ? Math.round(t - set) : 0;
+    const e = set == null && dow != null && openOn(s.hours, dow) ? enter(s, t, dow) : null, at = set != null ? Math.max(set, prev && !s.done ? t : 0) : e ? e[0] : t, W = dow != null && !s.fixed && windows(s, dow).find(([a, b]) => at >= a - 5 && at < b), stay = W ? Math.min(s.mins || 0, W[1] - at) : s.mins || 0; t = at + stay; const r = { at: toTime(at), min: at, end: t, cut: W && (s.mins || 0) - stay >= 10 ? { shut: openOn(s.hours, dow) ? hm(W[1]) : '', stay } : null, set: set != null, late, wait: prev ? Math.max(0, at - free) : 0 }; prev = s; return r;
   });
 }
 const OUT = ['sight', 'nature', 'beach', 'town'];
@@ -109,7 +115,7 @@ export function insights({ stops, tl, w, arrive, leave, dow, now, minsNow, home,
   const shut = out.length ? -1 : stops.findIndex((s, i) => !s.done && !fits(s, tl[i].min, dow)); if (shut >= 0) { const s = stops[shut], W = openOn(s.hours, dow); add({ t: W.length ? `${s.name} ${s.hours[0] === '~' ? 'thường mở khoảng' : 'mở'} ${span(W)}. Lịch đang xếp lúc ${tl[shut].at}.` : `${s.name} nghỉ ${TEN[dow]}.` }); }
   const early = arrive ? tl.findIndex(x => x.set && x.min < toMin(arrive) + 30) : -1; if (early >= 0) add({ t: `Bạn tới nơi lúc ${arrive}, nhưng ${stops[early].name} đang xếp lúc ${tl[early].at}.` });
   const go = leave ? toMin(leave.time) - (leave.type === 'fly' ? 150 : 60) : 0, over = go ? tl.findIndex(x => x.end > go) : -1; if (over >= 0) out.push({ k: 'clock', t: `${leave.title} đi lúc ${leave.time}. Nên xong mọi việc trước ${toTime(go)}.`, ask: `Xếp lại ngày này để kịp ${leave.title} lúc ${leave.time}` });
-  const late = tl.findIndex(x => x.late > 0); if (late > 0 && !out.length) add({ t: `Tới ${stops[late].name} có thể trễ khoảng ${fmtMins(tl[late].late)}.` });
+  const hit = stops.findIndex((s, i) => s.fixed && !s.done && tl[i].late > 0), late = hit >= 0 ? hit : tl.findIndex(x => x.late > 0); if (late >= 0 && (hit >= 0 || !out.length)) { add({ t: hit >= 0 ? `Lịch này làm bạn trễ ${stops[late].out ? 'giờ trả phòng' : stops[late].name} khoảng ${fmtMins(tl[late].late)}.` : `Tới ${stops[late].name} có thể trễ khoảng ${fmtMins(tl[late].late)}.` }); if (hit >= 0) out.unshift(out.pop()); }
   if (w) { const o = stops.filter(s => OUT.includes(s.cat)); if (w.rain >= 55 && o.length) out.push({ k: 'rain', t: `Khả năng mưa ${w.rain}%, có ${o.length} điểm ngoài trời.`, ask: 'Đổi lịch ngày này sang các điểm trong nhà vì trời có thể mưa' });
     const hot = stops.filter((s, i) => OUT.includes(s.cat) && tl[i].min >= 660 && tl[i].min < 900); if (w.max >= 34 && hot.length) out.push({ k: 'sun', t: `Nóng ${w.max}°C. ${hot[0].name} rơi vào giữa trưa.`, ask: `Dời ${hot[0].name} sang sáng sớm hoặc chiều mát` });
     const sun = stops.findIndex(s => s.best === 'sunset'); if (sun >= 0 && tl[sun].min > toMin(w.sunset) - 5) out.push({ k: 'sun', t: `Mặt trời lặn lúc ${w.sunset}. Nên tới ${stops[sun].name} trước đó khoảng 30 phút.`, ask: `Dời ${stops[sun].name} để kịp hoàng hôn lúc ${w.sunset}` }); }
